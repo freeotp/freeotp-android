@@ -49,14 +49,13 @@ import android.view.View;
 import android.view.WindowManager;
 import android.widget.TextView;
 
-import com.google.android.material.floatingactionbutton.FloatingActionButton;
-
 import org.fedorahosted.freeotp.Code;
 import org.fedorahosted.freeotp.TokenIcon;
 import org.fedorahosted.freeotp.ManualAdd;
 import org.fedorahosted.freeotp.R;
 import org.fedorahosted.freeotp.Token;
 import org.fedorahosted.freeotp.TokenPersistence;
+import org.fedorahosted.freeotp.databinding.ActivityMainBinding;
 import org.fedorahosted.freeotp.main.share.ShareFragment;
 import org.fedorahosted.freeotp.utils.GridLayoutItemDecoration;
 import org.fedorahosted.freeotp.utils.SelectableAdapter;
@@ -78,7 +77,6 @@ import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
-import androidx.appcompat.widget.Toolbar;
 import androidx.core.content.ContextCompat;
 import androidx.core.text.HtmlCompat;
 import androidx.recyclerview.widget.RecyclerView;
@@ -89,12 +87,8 @@ public class Activity extends AppCompatActivity
 
     private final List<WeakReference<ViewHolder>> mViewHolders = new LinkedList<>();
 
-    private FloatingActionButton mFloatingActionButton;
-    private FloatingActionButton mFABScan;
-    private FloatingActionButton mFABManual;
-    private RecyclerView mRecyclerView;
+    ActivityMainBinding mBinding;
     private Adapter mTokenAdapter;
-    private TextView mEmpty;
     private Menu mMenu;
     private MenuItem mAutoClipboard;
     private MenuItem mSortByMru;
@@ -117,7 +111,7 @@ public class Activity extends AppCompatActivity
         new RecyclerView.AdapterDataObserver() {
         @Override
         public void onChanged() {
-            mEmpty.setVisibility(mTokenAdapter.getItemCount() == 0 ? View.VISIBLE : View.GONE);
+            mBinding.empty.setVisibility(mTokenAdapter.getItemCount() == 0 ? View.VISIBLE : View.GONE);
         }
 
         @Override
@@ -231,11 +225,11 @@ public class Activity extends AppCompatActivity
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-
-        setContentView(R.layout.activity_main);
+        mBinding = ActivityMainBinding.inflate(getLayoutInflater());
+        setContentView(mBinding.getRoot());
         SystemBarInsets.apply(this);
-        Toolbar toolbar = (Toolbar) findViewById(R.id.toolbar);
-        setSupportActionBar(toolbar);
+
+        setSupportActionBar(mBinding.toolbar);
 
         // Don't let other apps screenshot token codes...
         getWindow().setFlags(WindowManager.LayoutParams.FLAG_SECURE, WindowManager.LayoutParams.FLAG_SECURE);
@@ -244,12 +238,6 @@ public class Activity extends AppCompatActivity
         mSettings = getApplicationContext().getSharedPreferences(SETTINGS, Context.MODE_PRIVATE);
 
         initLaunchers();
-
-        mFABScan = findViewById(R.id.fab_scan);
-        mFABManual = findViewById(R.id.fab_manual);
-        mFloatingActionButton = findViewById(R.id.fab);
-        mRecyclerView = findViewById(R.id.recycler);
-        mEmpty = findViewById(android.R.id.empty);
 
         try {
             mTokenAdapter = new Adapter(getApplicationContext(), this) {
@@ -273,48 +261,48 @@ public class Activity extends AppCompatActivity
         }
 
         if (!ScanDialogFragment.hasCamera(getApplicationContext()))
-            mFloatingActionButton.hide();
+            mBinding.fab.hide();
 
-        mFloatingActionButton.setOnClickListener(view -> {
-            if (mFABManual.isShown()) {
-                mFABManual.hide();
-                mFABScan.hide();
+        mBinding.fab.setOnClickListener(view -> {
+            if (mBinding.fabManual.isShown()) {
+                mBinding.fabManual.hide();
+                mBinding.fabScan.hide();
             } else {
-                mFABManual.show();
-                mFABScan.show();
+                mBinding.fabManual.show();
+                mBinding.fabScan.show();
             }
         });
 
         /* Scan QR code listener */
-        mFABScan.setOnClickListener(view -> {
-            mFABManual.hide();
-            mFABScan.hide();
+        mBinding.fabScan.setOnClickListener(view -> {
+            mBinding.fabManual.hide();
+            mBinding.fabScan.hide();
             ScanDialogFragment scan = new ScanDialogFragment();
             scan.show(getSupportFragmentManager(), scan.getTag());
         });
 
         /* Manual entry listener */
-        mFABManual.setOnClickListener(view -> {
-            mFABManual.hide();
-            mFABScan.hide();
+        mBinding.fabManual.setOnClickListener(view -> {
+            mBinding.fabManual.hide();
+            mBinding.fabScan.hide();
             Intent intent = new Intent(view.getContext(), ManualAdd.class);
             mManualAddLauncher.launch(intent);
         });
 
-        int margin = getResources().getDimensionPixelSize(R.dimen.margin);
-        mRecyclerView.setAdapter(mTokenAdapter);
-        mRecyclerView.addItemDecoration(new GridLayoutItemDecoration(margin));
-        mRecyclerView.addOnScrollListener(new RecyclerView.OnScrollListener() {
+        final int margin = getResources().getDimensionPixelSize(R.dimen.margin);
+        mBinding.recyclerView.setAdapter(mTokenAdapter);
+        mBinding.recyclerView.addItemDecoration(new GridLayoutItemDecoration(margin));
+        mBinding.recyclerView.addOnScrollListener(new RecyclerView.OnScrollListener() {
             @Override
             public void onScrolled(RecyclerView recyclerView, int dx, int dy) {
                 super.onScrolled(recyclerView, dx, dy);
 
                 /* Hide FAB on scroll-down, revealing the bottom token. */
-                if (mFloatingActionButton.getVisibility() == View.VISIBLE) {
+                if (mBinding.fab.getVisibility() == View.VISIBLE) {
                     if (dy > 0)
-                        mFloatingActionButton.hide();
+                        mBinding.fab.hide();
                 } else if (dy < 0 && ScanDialogFragment.hasCamera(getApplicationContext())) {
-                    mFloatingActionButton.show();
+                    mBinding.fab.show();
                 }
             }
         });
@@ -455,7 +443,7 @@ public class Activity extends AppCompatActivity
                 for (Integer i : new TreeSet<>(mTokenAdapter.getSelected().descendingSet()))
                     mTokenAdapter.move(i, i + 1);
 
-                mRecyclerView.scrollToPosition(mTokenAdapter.getSelected().first());
+                mBinding.recyclerView.scrollToPosition(mTokenAdapter.getSelected().first());
                 return true;
 
             case R.id.action_edit:
@@ -478,7 +466,7 @@ public class Activity extends AppCompatActivity
                 for (Integer i : new TreeSet<>(mTokenAdapter.getSelected()))
                     mTokenAdapter.move(i, i - 1);
 
-                mRecyclerView.scrollToPosition(mTokenAdapter.getSelected().first());
+                mBinding.recyclerView.scrollToPosition(mTokenAdapter.getSelected().first());
                 return true;
 
             case R.id.action_delete:
@@ -496,7 +484,7 @@ public class Activity extends AppCompatActivity
                                     }
                                 }
 
-                                mFloatingActionButton.show();
+                                mBinding.fab.show();
                             }
                         }).show();
 
@@ -598,7 +586,7 @@ public class Activity extends AppCompatActivity
     void addToken(final Uri uri, boolean enableSecurity) {
         try {
             Pair<SecretKey, Token> pair = enableSecurity ? Token.parse(uri) : Token.parseUnsafe(uri);
-            mRecyclerView.scrollToPosition(mTokenAdapter.add(pair.first, pair.second));
+            mBinding.recyclerView.scrollToPosition(mTokenAdapter.add(pair.first, pair.second));
         } catch (Token.UnsafeUriException e) {
             new AlertDialog.Builder(this)
                     .setTitle(R.string.main_unsafe_title)
