@@ -180,7 +180,7 @@ public class Activity extends AppCompatActivity
         }
     }
 
-    interface LauncherCallback {
+    public interface LauncherCallback {
         void execute(Uri uri);
     }
 
