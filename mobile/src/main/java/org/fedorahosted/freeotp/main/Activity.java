@@ -26,7 +26,6 @@ import android.app.admin.DevicePolicyManager;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
-import android.content.DialogInterface;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageInfo;
@@ -75,6 +74,7 @@ import javax.crypto.SecretKey;
 
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
+import androidx.annotation.NonNull;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.ContextCompat;
@@ -172,7 +172,7 @@ public class Activity extends AppCompatActivity
     protected void onActivityResult(int requestCode, int resultCode, Intent resultData) {
         super.onActivityResult(requestCode, resultCode, resultData);
 
-        while (mViewHolders.size() > 0) {
+        while (!mViewHolders.isEmpty()) {
             ViewHolder holder = mViewHolders.remove(requestCode).get();
 
             if (resultCode == Activity.RESULT_OK && holder != null)
@@ -294,7 +294,7 @@ public class Activity extends AppCompatActivity
         mBinding.recyclerView.addItemDecoration(new GridLayoutItemDecoration(margin));
         mBinding.recyclerView.addOnScrollListener(new RecyclerView.OnScrollListener() {
             @Override
-            public void onScrolled(RecyclerView recyclerView, int dx, int dy) {
+            public void onScrolled(@NonNull RecyclerView recyclerView, int dx, int dy) {
                 super.onScrolled(recyclerView, dx, dy);
 
                 /* Hide FAB on scroll-down, revealing the bottom token. */
@@ -474,18 +474,15 @@ public class Activity extends AppCompatActivity
                         .setTitle(R.string.main_deletion_title)
                         .setMessage(R.string.main_deletion_message)
                         .setNegativeButton(R.string.cancel, null)
-                        .setPositiveButton(R.string.delete, new DialogInterface.OnClickListener() {
-                            @Override
-                            public void onClick(DialogInterface dialog, int which) {
-                                for (Integer i : new TreeSet<>(mTokenAdapter.getSelected().descendingSet())) {
-                                    try { mTokenAdapter.delete(i); }
-                                    catch (GeneralSecurityException | IOException e) {
-                                        Log.e(LOGTAG, "Exception", e);
-                                    }
+                        .setPositiveButton(R.string.delete, (dialog, which) -> {
+                            for (Integer i : new TreeSet<>(mTokenAdapter.getSelected().descendingSet())) {
+                                try { mTokenAdapter.delete(i); }
+                                catch (GeneralSecurityException | IOException e) {
+                                    Log.e(LOGTAG, "Exception", e);
                                 }
-
-                                mBinding.fab.show();
                             }
+
+                            mBinding.fab.show();
                         }).show();
 
                 return true;
@@ -554,27 +551,25 @@ public class Activity extends AppCompatActivity
 
             switch (mi.getItemId()) {
                 case R.id.menu_todo:
-                    mi.setVisible(selected.size() == 0);
+                    mi.setVisible(selected.isEmpty());
                     break;
+
                 case R.id.action_backup:
                 case R.id.action_restore:
                 case R.id.action_clipboard:
-
                 case R.id.action_up:
-                    mi.setVisible(selected.size() > 0);
+                    mi.setVisible(!selected.isEmpty());
                     mi.setEnabled(!mTokenAdapter.isSelected(0));
                     break;
 
                 case R.id.action_down:
-                    mi.setVisible(selected.size() > 0);
+                    mi.setVisible(!selected.isEmpty());
                     mi.setEnabled(!mTokenAdapter.isSelected(mTokenAdapter.getItemCount() - 1));
                     break;
-                case R.id.action_edit:
-                    mi.setVisible(selected.size() > 0);
-                    break;
 
+                case R.id.action_edit:
                 case R.id.action_delete:
-                    mi.setVisible(selected.size() > 0);
+                    mi.setVisible(!selected.isEmpty());
                     break;
 
                 default:
@@ -592,12 +587,7 @@ public class Activity extends AppCompatActivity
                     .setTitle(R.string.main_unsafe_title)
                     .setMessage(R.string.main_unsafe_message)
                     .setNegativeButton(R.string.cancel, null)
-                    .setPositiveButton(R.string.add_anyway, new DialogInterface.OnClickListener() {
-                        @Override
-                        public void onClick(DialogInterface dialog, int which) {
-                            addToken(uri, false);
-                        }
-                    }).show();
+                    .setPositiveButton(R.string.add_anyway, (dialog, which) -> addToken(uri, false)).show();
         } catch (Token.InvalidUriException e) {
             new AlertDialog.Builder(this)
                     .setTitle(R.string.main_invalid_title)
@@ -619,12 +609,9 @@ public class Activity extends AppCompatActivity
                     .setTitle(R.string.main_lock_title)
                     .setMessage(R.string.main_lock_message)
                     .setNegativeButton(R.string.cancel, null)
-                    .setPositiveButton(R.string.enable_lock_screen, new DialogInterface.OnClickListener() {
-                        @Override
-                        public void onClick(DialogInterface dialog, int which) {
-                            Intent intent = new Intent(DevicePolicyManager.ACTION_SET_NEW_PASSWORD);
-                            startActivity(intent);
-                        }
+                    .setPositiveButton(R.string.enable_lock_screen, (dialog, which) -> {
+                        Intent intent = new Intent(DevicePolicyManager.ACTION_SET_NEW_PASSWORD);
+                        startActivity(intent);
                     })
                     .show();
         }
