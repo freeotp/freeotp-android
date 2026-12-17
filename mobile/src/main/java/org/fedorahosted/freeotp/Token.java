@@ -187,37 +187,9 @@ public class Token {
         }
     }
 
-    public static Pair<SecretKey, Token> random() {
-        Random r = ThreadLocalRandom.current();
-        Token t = new Token(r);
-
-        byte[] bytes = new byte[16 + r.nextInt(16)];
-        r.nextBytes(bytes);
-        return new Pair<SecretKey, Token>(new SecretKeySpec(bytes, "Hmac" + t.getAlgorithm()), t);
-    }
-
     private static final String[] ISSUERS = { "Buffer", "Google+", "HootSuite", "Mastodon",
         "Reddit", "Tumbler", "Twitter", "WordPress.com", "FreeIPA", "Facebook", "Steam",
         "Bitbucket", "gitlab.com", "Code Climate", "GitHub", "Launchpad", "Mapbox" };
-
-    private Token(Random r) {
-        mIssuer = r.nextInt(5) < 1 ? null : ISSUERS[r.nextInt(ISSUERS.length)];
-        mIssuerAlt = mIssuer;
-        mIssuerParam = mIssuer;
-        mAlgorithm = SAFE_ALGOS[r.nextInt(SAFE_ALGOS.length)];
-        mType = r.nextBoolean() ? Type.TOTP : Type.HOTP;
-        mLabel = UUID.randomUUID().toString();
-        mLabelAlt = mLabel;
-        mPeriod = 5 + r.nextInt(55);
-        mCounter = (long) r.nextInt(1000);
-        mLock = r.nextBoolean();
-
-        Code.Factory f = Code.Factory.fromIssuer(mIssuer);
-        mDigits = f.getDigitsMin() + r.nextInt(f.getDigitsMax() - f.getDigitsMin());
-
-        mImage = null;
-        mColor = null;
-    }
 
     private Token(Uri uri) throws InvalidUriException {
         if (uri.getScheme() == null || !uri.getScheme().equals("otpauth"))

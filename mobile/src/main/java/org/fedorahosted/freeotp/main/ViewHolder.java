@@ -44,7 +44,7 @@ import org.fedorahosted.freeotp.Token;
 
 import androidx.recyclerview.widget.RecyclerView;
 
-class ViewHolder extends RecyclerView.ViewHolder {
+public class ViewHolder extends RecyclerView.ViewHolder {
     interface EventListener {
         boolean onSelectionToggled(ViewHolder holder);
         void onActivated(ViewHolder holder);
