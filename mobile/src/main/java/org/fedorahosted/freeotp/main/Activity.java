@@ -58,6 +58,7 @@ import org.fedorahosted.freeotp.Token;
 import org.fedorahosted.freeotp.TokenPersistence;
 import org.fedorahosted.freeotp.main.share.ShareFragment;
 import org.fedorahosted.freeotp.utils.GridLayoutItemDecoration;
+import org.fedorahosted.freeotp.utils.KeyStoreError;
 import org.fedorahosted.freeotp.utils.SelectableAdapter;
 import org.fedorahosted.freeotp.utils.SystemBarInsets;
 import org.fedorahosted.freeotp.utils.UserNotifier;
@@ -659,7 +660,7 @@ public class Activity extends AppCompatActivity
                 .setPositiveButton(R.string.ok, null)
                 .show();
         } catch (GeneralSecurityException | IOException e) {
-            if (!e.getClass().equals(KeyStoreException.class)) {
+            if (!KeyStoreError.isLockScreenRequired(e)) {
                 Log.e(LOGTAG, "Exception", e);
                 new AlertDialog.Builder(this)
                         .setTitle(R.string.main_error_title)
